@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Admin Dashboard</h3>
+<div class="row">
+  <div class="col-md-4">
+    <h5>Create user</h5>
+    <form method="post" action="{{ url_for('admin_add_user') }}">
+      <div class="mb-2"><input name="username" class="form-control" placeholder="username" required></div>
+      <div class="mb-2"><input name="password" class="form-control" placeholder="password" required></div>
+      <div class="form-check mb-2">
+        <input name="is_admin" class="form-check-input" type="checkbox" id="isAdmin"><label class="form-check-label" for="isAdmin">Admin</label>
+      </div>
+      <button class="btn btn-success">Create</button>
+    </form>
+  </div>
+  <div class="col-md-8">
+    <h5>Existing users</h5>
+    <table class="table table-sm">
+      <thead><tr><th>Username</th><th>Admin</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.is_admin }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_delete_user', username=u.username) }}" style="display:inline;">
+              <button class="btn btn-danger btn-sm" onclick="return confirm('Delete user?')">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <hr>
+    <h5>Service Network Graph</h5>
+    <div id="network" style="width: 100%; height: 500px; border: 1px solid #ccc;"></div>
+  </div>
+</div>
+
+<script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <style>
+    #graph { width: 100%; height: 600px; border: 1px solid lightgray; }
+    #node-info { position:absolute; background:white; padding:10px; border:1px solid black; display:none; z-index:10;}
+  </style>
+</head>
+<body>
+  <h2>Admin Dashboard</h2>
+  <div id="graph"></div>
+  <div id="node-info"></div>
+
+  <script>
+    async function loadGraph() {
+      const res = await fetch("/graph_data");
+      const data = await res.json();
+      const nodes = new vis.DataSet(data.nodes);
+      const edges = new vis.DataSet(data.edges);
+
+      const container = document.getElementById("graph");
+      const network = new vis.Network(container, { nodes, edges }, {
+        physics: { enabled: true },
+        nodes: { shape: "dot", size: 20 },
+        edges: { arrows: { to: true } },
+      });
+
+      network.on("click", function(params) {
+        if (params.nodes.length > 0) {
+          const nodeId = params.nodes[0];
+          const node = nodes.get(nodeId);
+          document.getElementById("node-info").innerHTML =
+            `<b>${node.label}</b><br>Type: ${node.group}`;
+          document.getElementById("node-info").style.display = "block";
+          document.getElementById("node-info").style.top = params.pointer.DOM.y + "px";
+          document.getElementById("node-info").style.left = params.pointer.DOM.x + "px";
+        } else {
+          document.getElementById("node-info").style.display = "none";
+        }
+      });
+    }
+
+    loadGraph();
+  </script>
+</body>
+
+<!-- vis-network -->
+<script type="text/javascript" src="https://unpkg.com/vis-network@9.1.2/standalone/umd/vis-network.min.js"></script>
+<script src="{{ url_for('static', filename='graph.js') }}"></script>
+{% endblock %}

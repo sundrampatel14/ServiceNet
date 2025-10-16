@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Services</h3>
+<form method="post">
+  <div class="input-group mb-2">
+    <input name="service_name" class="form-control" placeholder="New service name" required>
+    <button class="btn btn-primary">Create</button>
+  </div>
+</form>
+<ul class="list-group">
+  {% for s in services %}
+    <li class="list-group-item">{{ s.name }} — {{ s.description }}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

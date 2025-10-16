@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Requests</h3>
+<ul class="list-group">
+  {% for r in requests %}
+    <li class="list-group-item">
+      From: {{ r.from_user }} — Service: {{ r.service }} — Status: {{ r.status }} — Duration: {{ r.duration }} minutes
+    </li>
+  {% else %}
+    <li class="list-group-item">No requests.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %} {% block content %}
+<h3>Welcome, {{ current_user.username }}</h3>
+
+<div class="row">
+	<div class="col-md-6">
+		<h5>Your Offers</h5>
+		<form method="post" action="{{ url_for('offer_service') }}">
+			<div class="input-group mb-2">
+				<select class="form-select" name="service">
+					{% for s in services %}
+					<option value="{{ s.name }}">{{ s.name }}</option>
+					{% endfor %}
+				</select>
+				<button class="btn btn-primary" name="action" value="offer">
+					Offer
+				</button>
+				<button class="btn btn-secondary" name="action" value="stop">
+					Stop
+				</button>
+			</div>
+		</form>
+
+		<h5>Request a service</h5>
+		<form method="post" action="{{ url_for('request_service_route') }}">
+			<div class="mb-2">
+				<label>Target username</label>
+				<input
+					class="form-control"
+					name="target_user"
+					placeholder="username"
+				/>
+			</div>
+			<div class="mb-2">
+				<label>Service</label>
+				<select name="service" class="form-select">
+					{% for s in services %}
+					<option value="{{ s.name }}">{{ s.name }}</option>
+					{% endfor %}
+				</select>
+			</div>
+			<div class="mb-2">
+				<label>Duration (minutes)</label>
+				<input
+					name="duration"
+					class="form-control"
+					value="60"
+					type="number"
+				/>
+			</div>
+			<button class="btn btn-success">Request</button>
+		</form>
+	</div>
+
+	<div class="col-md-6">
+		<h5>Your Connections</h5>
+		<p>Offers: {{ connections.offers }}</p>
+		<p>Consumers: {{ connections.providers }}</p>
+		<p>Providers: {{ connections.consumers }}</p>
+
+		<h5>Requests for you</h5>
+		<ul class="list-group">
+			{% for r in requests %}
+			<li class="list-group-item">
+				From: {{ r.from_user }} — Service: {{ r.service }} — Status: {{
+				r.status }} {% if r.status == 'pending' %}
+				<form
+					class="d-inline"
+					method="post"
+					action="{{ url_for('respond_request') }}"
+				>
+					<input
+						type="hidden"
+						name="from_user"
+						value="{{ r.from_user }}"
+					/>
+					<input
+						type="hidden"
+						name="service"
+						value="{{ r.service }}"
+					/>
+					<input type="hidden" name="approve" value="true" />
+					<button class="btn btn-sm btn-success">Approve</button>
+				</form>
+				<form
+					class="d-inline"
+					method="post"
+					action="{{ url_for('respond_request') }}"
+				>
+					<input
+						type="hidden"
+						name="from_user"
+						value="{{ r.from_user }}"
+					/>
+					<input
+						type="hidden"
+						name="service"
+						value="{{ r.service }}"
+					/>
+					<input type="hidden" name="approve" value="false" />
+					<button class="btn btn-sm btn-danger">Reject</button>
+				</form>
+				{% endif %}
+			</li>
+			{% else %}
+			<li class="list-group-item">No requests</li>
+			{% endfor %}
+		</ul>
+	</div>
+</div>
+
+<input type="text" id="service-search" placeholder="Search service..." />
+<div id="user-list"></div>
+
+<script>
+	document
+		.getElementById("service-search")
+		.addEventListener("input", async function () {
+			const service = this.value;
+			if (service.length < 2) return;
+			const res = await fetch(`/search_users?service=${service}`);
+			const users = await res.json();
+			let html = "";
+			users.forEach((u) => {
+				html += `<div>${u.username} <button onclick="requestService('${u.username}', '${service}')">Request</button></div>`;
+			});
+			document.getElementById("user-list").innerHTML = html;
+		});
+
+	async function requestService(provider, service) {
+		const duration = prompt("Enter duration in hours:");
+		await fetch("/request_service", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ provider, service, duration }),
+		});
+		alert("Request sent!");
+	}
+</script>
+{% endblock %}
